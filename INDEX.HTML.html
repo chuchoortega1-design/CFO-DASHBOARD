@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CFO Pro — Dashboard Financiero para PYMES</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --accent: #00d4aa;
+    --accent2: #f59e0b;
+    --accent3: #ef4444;
+    --text: #e8edf5;
+    --text2: #7a90b0;
+    --text3: #4a6080;
+    --green: #10b981;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background texture */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(0,212,170,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 60% at 10% 80%, rgba(245,158,11,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 240px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+    padding: 28px 0;
+  }
+
+  .logo {
+    padding: 0 24px 28px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo-name {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+
+  .logo-sub {
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-top: 2px;
+  }
+
+  .nav {
+    padding: 20px 12px;
+    flex: 1;
+  }
+
+  .nav-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text3);
+    padding: 0 12px;
+    margin-bottom: 8px;
+    margin-top: 16px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13.5px;
+    color: var(--text2);
+    transition: all 0.15s;
+    margin-bottom: 2px;
+  }
+
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+  .nav-item.active { background: rgba(0,212,170,0.12); color: var(--accent); font-weight: 500; }
+  .nav-item .icon { font-size: 16px; width: 20px; text-align: center; }
+
+  .company-badge {
+    margin: 16px 12px 0;
+    padding: 12px;
+    background: var(--surface2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+
+  .company-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .company-type { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  /* MAIN */
+  .main {
+    margin-left: 240px;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,14,26,0.8);
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+
+  .page-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 24px;
+    color: var(--text);
+  }
+
+  .page-subtitle { font-size: 13px; color: var(--text3); margin-top: 1px; }
+
+  .topbar-right { display: flex; align-items: center; gap: 16px; }
+
+  .period-selector {
+    display: flex;
+    background: var(--surface2);
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .period-btn {
+    padding: 5px 12px;
+    border-radius: 6px;
+    border: none;
+    background: none;
+    color: var(--text2);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+
+  .period-btn.active { background: var(--accent); color: #000; font-weight: 600; }
+
+  .content { padding: 28px 32px; }
+
+  /* KPI CARDS */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.2s, border-color 0.2s;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .kpi-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+  .kpi-card:nth-child(1) { animation-delay: 0.05s; }
+  .kpi-card:nth-child(2) { animation-delay: 0.1s; }
+  .kpi-card:nth-child(3) { animation-delay: 0.15s; }
+  .kpi-card:nth-child(4) { animation-delay: 0.2s; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .kpi-card::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 60px; height: 60px;
+    border-radius: 0 14px 0 60px;
+    opacity: 0.08;
+  }
+
+  .kpi-card.c1::after { background: var(--accent); }
+  .kpi-card.c2::after { background: var(--accent2); }
+  .kpi-card.c3::after { background: #6366f1; }
+  .kpi-card.c4::after { background: var(--accent3); }
+
+  .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text3); margin-bottom: 10px; }
+  .kpi-value { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--text); line-height: 1; }
+  .kpi-value span { font-size: 14px; color: var(--text2); font-family: 'DM Sans', sans-serif; }
+  .kpi-delta {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .kpi-delta.up { background: rgba(16,185,129,0.12); color: var(--green); }
+  .kpi-delta.down { background: rgba(239,68,68,0.12); color: var(--red); }
+
+  /* GRID LAYOUT */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .grid-3 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .card-title { font-size: 14px; font-weight: 600; color: var(--text); }
+  .card-subtitle { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  .badge {
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .badge-green { background: rgba(16,185,129,0.15); color: var(--green); }
+  .badge-yellow { background: rgba(245,158,11,0.15); color: var(--yellow); }
+  .badge-red { background: rgba(239,68,68,0.15); color: var(--red); }
+
+  /* BAR CHART */
+  .bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 140px; padding-top: 10px; }
+  .bar-group { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+  .bar-wrap { display: flex; gap: 3px; align-items: flex-end; width: 100%; justify-content: center; }
+
+  .bar {
+    width: 14px;
+    border-radius: 4px 4px 0 0;
+    transition: height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    position: relative;
+    cursor: pointer;
+  }
+  .bar:hover { opacity: 0.8; }
+  .bar.ing { background: var(--accent); }
+  .bar.eg { background: rgba(245,158,11,0.6); }
+  .bar-label { font-size: 10px; color: var(--text3); }
+
+  /* LINE CHART (SVG) */
+  .chart-svg { width: 100%; overflow: visible; }
+
+  /* RATIOS */
+  .ratio-list { display: flex; flex-direction: column; gap: 14px; }
+
+  .ratio-item { display: flex; flex-direction: column; gap: 6px; }
+  .ratio-header { display: flex; justify-content: space-between; align-items: center; }
+  .ratio-name { font-size: 12.5px; color: var(--text2); }
+  .ratio-val { font-size: 13px; font-weight: 600; color: var(--text); }
+
+  .ratio-bar-bg {
+    height: 5px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .ratio-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  /* CASHFLOW TABLE */
+  .cf-table { width: 100%; border-collapse: collapse; }
+  .cf-table th {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text3);
+    padding: 0 10px 10px;
+    text-align: right;
+    font-weight: 500;
+  }
+  .cf-table th:first-child { text-align: left; }
+  .cf-table td {
+    padding: 9px 10px;
+    font-size: 13px;
+    border-top: 1px solid var(--border);
+    text-align: right;
+    color: var(--text2);
+  }
+  .cf-table td:first-child { text-align: left; color: var(--text); }
+  .cf-table tr.total td { color: var(--text); font-weight: 600; border-top: 2px solid var(--border); }
+  .cf-table tr.total td:first-child { color: var(--accent); }
+  .cf-row-pos { color: var(--green) !important; }
+  .cf-row-neg { color: var(--red) !important; }
+
+  /* ALERTS */
+  .alert-list { display: flex; flex-direction: column; gap: 10px; }
+  .alert-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid;
+  }
+  .alert-item.warn { background: rgba(245,158,11,0.05); border-color: rgba(245,158,11,0.2); }
+  .alert-item.danger { background: rgba(239,68,68,0.05); border-color: rgba(239,68,68,0.2); }
+  .alert-item.ok { background: rgba(16,185,129,0.05); border-color: rgba(16,185,129,0.2); }
+  .alert-icon { font-size: 18px; margin-top: 1px; }
+  .alert-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .alert-desc { font-size: 12px; color: var(--text2); margin-top: 2px; line-height: 1.5; }
+
+  /* HEALTH SCORE */
+  .health-center { display: flex; flex-direction: column; align-items: center; padding: 10px 0; }
+  .health-ring-wrap { position: relative; width: 130px; height: 130px; }
+  .health-ring-wrap svg { transform: rotate(-90deg); }
+  .health-number {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .health-score { font-family: 'DM Serif Display', serif; font-size: 36px; color: var(--accent); }
+  .health-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; }
+  .health-desc { font-size: 12px; color: var(--text2); text-align: center; margin-top: 14px; line-height: 1.6; max-width: 180px; }
+
+  /* INPUT FORM */
+  .input-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 24px;
+    animation: fadeUp 0.3s ease both;
+  }
+
+  .input-section-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    margin-bottom: 6px;
+  }
+
+  .input-section-desc { font-size: 13px; color: var(--text3); margin-bottom: 20px; }
+
+  .input-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+  .input-group { display: flex; flex-direction: column; gap: 6px; }
+  .input-label { font-size: 11px; color: var(--text2); font-weight: 500; }
+
+  .input-field {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  .input-field:focus { outline: none; border-color: var(--accent); }
+
+  .analyze-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 28px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .analyze-btn:hover { background: #00f0c0; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,212,170,0.3); }
+
+  .section-sep { height: 1px; background: var(--border); margin: 8px 0 20px; }
+
+  /* LEGEND */
+  .legend { display: flex; gap: 16px; align-items: center; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+  .legend-label { font-size: 11px; color: var(--text3); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; background: var(--surface2); padding: 3px; border-radius: 10px; width: fit-content; margin-bottom: 20px; }
+  .tab {
+    padding: 7px 16px;
+    border-radius: 7px;
+    font-size: 12.5px;
+    cursor: pointer;
+    color: var(--text3);
+    transition: all 0.15s;
+    border: none;
+    background: none;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .tab.active { background: var(--surface); color: var(--text); font-weight: 600; }
+
+  .footer-cta {
+    background: linear-gradient(135deg, rgba(0,212,170,0.08), rgba(245,158,11,0.05));
+    border: 1px solid rgba(0,212,170,0.2);
+    border-radius: 14px;
+    padding: 24px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+  }
+
+  .cta-text h3 { font-family: 'DM Serif Display', serif; font-size: 20px; }
+  .cta-text p { font-size: 13px; color: var(--text2); margin-top: 4px; }
+
+  .cta-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 24px;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .cta-btn:hover { background: #00f0c0; transform: translateY(-1px); }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  .live-dot { width: 7px; height: 7px; background: var(--green); border-radius: 50%; display: inline-block; margin-right: 6px; animation: pulse 2s infinite; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-name">CFO Pro</div>
+    <div class="logo-sub">Análisis Financiero</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-label">Principal</div>
+    <div class="nav-item active"><span class="icon">📊</span> Dashboard</div>
+    <div class="nav-item"><span class="icon">💰</span> Flujo de Caja</div>
+    <div class="nav-item"><span class="icon">📈</span> Rentabilidad</div>
+    <div class="nav-item"><span class="icon">⚖️</span> Balance General</div>
+    <div class="nav-label">Análisis</div>
+    <div class="nav-item"><span class="icon">🔍</span> Diagnóstico IA</div>
+    <div class="nav-item"><span class="icon">📋</span> Reportes</div>
+    <div class="nav-item"><span class="icon">🎯</span> Proyecciones</div>
+    <div class="nav-label">Empresa</div>
+    <div class="nav-item"><span class="icon">⚙️</span> Configuración</div>
+  </nav>
+  <div class="company-badge">
+    <div class="company-name" id="companyName">Mi Empresa S.A.</div>
+    <div class="company-type">PYME · Sector Comercial</div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title">Dashboard Financiero</div>
+      <div class="page-subtitle"><span class="live-dot"></span>Actualizado en tiempo real · Ejercicio 2024</div>
+    </div>
+    <div class="topbar-right">
+      <div class="period-selector">
+        <button class="period-btn" onclick="setPeriod(this,'Ene')">Ene</button>
+        <button class="period-btn" onclick="setPeriod(this,'T1')">T1</button>
+        <button class="period-btn active" onclick="setPeriod(this,'S1')">S1</button>
+        <button class="period-btn" onclick="setPeriod(this,'Anual')">Anual</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- INPUT SECTION -->
+    <div class="input-section">
+      <div class="input-section-title">Ingresa tus datos financieros</div>
+      <div class="input-section-desc">Completa los campos con los datos de tu empresa para obtener el análisis completo al instante.</div>
+      <div class="input-grid">
+        <div class="input-group">
+          <label class="input-label">Ventas del período ($)</label>
+          <input class="input-field" id="inp_ventas" type="number" placeholder="850,000" value="850000">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Costo de Ventas ($)</label>
+          <input class="input-field" id="inp_costo" type="number" placeholder="510,000" value="510000">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Gastos Operativos ($)</label>
+          <input class="input-field" id="inp_gastos" type="number" placeholder="170,000" value="170000">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Activo Total ($)</label>
+          <input class="input-field" id="inp_activo" type="number" placeholder="1,200,000" value="1200000">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Pasivo Total ($)</label>
+          <input class="input-field" id="inp_pasivo" type="number" placeholder="480,000" value="480000">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Activo Corriente ($)</label>
+          <input class="input-field" id="inp_actcorr" type="number" placeholder="320,000" value="320000">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Pasivo Corriente ($)</label>
+          <input class="input-field" id="inp_pascorr" type="number" placeholder="160,000" value="160000">
+        </div>
+        <div class="input-group">
+          <label class="input-label">Nombre de la Empresa</label>
+          <input class="input-field" id="inp_empresa" type="text" placeholder="Mi Empresa S.A." value="Mi Empresa S.A.">
+        </div>
+      </div>
+      <button class="analyze-btn" onclick="analyze()">⚡ Analizar Ahora</button>
+    </div>
+
+    <!-- KPI CARDS -->
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card c1">
+        <div class="kpi-label">Ventas Totales</div>
+        <div class="kpi-value" id="kpi_ventas">$850<span>K</span></div>
+        <div class="kpi-delta up" id="kpi_ventas_d">▲ 12.4% vs período ant.</div>
+      </div>
+      <div class="kpi-card c2">
+        <div class="kpi-label">Utilidad Neta</div>
+        <div class="kpi-value" id="kpi_utilidad">$170<span>K</span></div>
+        <div class="kpi-delta up" id="kpi_util_d">▲ 8.1% vs período ant.</div>
+      </div>
+      <div class="kpi-card c3">
+        <div class="kpi-label">Margen Neto</div>
+        <div class="kpi-value" id="kpi_margen">20<span>%</span></div>
+        <div class="kpi-delta up" id="kpi_marg_d">▲ Saludable</div>
+      </div>
+      <div class="kpi-card c4">
+        <div class="kpi-label">ROE (Retorno Patrimonio)</div>
+        <div class="kpi-value" id="kpi_roe">23.6<span>%</span></div>
+        <div class="kpi-delta up" id="kpi_roe_d">▲ Por encima del sector</div>
+      </div>
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="grid-3" style="animation-delay:0.2s">
+      <!-- BAR CHART -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Ingresos vs Egresos</div>
+            <div class="card-subtitle">Últimos 6 meses</div>
+          </div>
+          <div class="legend">
+            <div style="display:flex;align-items:center;gap:5px"><div class="legend-dot" style="background:var(--accent)"></div><span class="legend-label">Ingresos</span></div>
+            <div style="display:flex;align-items:center;gap:5px"><div class="legend-dot" style="background:rgba(245,158,11,0.6)"></div><span class="legend-label">Egresos</span></div>
+          </div>
+        </div>
+        <div class="bar-chart" id="barChart"></div>
+      </div>
+
+      <!-- HEALTH SCORE -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Score Financiero</div>
+            <div class="card-subtitle">Salud general de la empresa</div>
+          </div>
+        </div>
+        <div class="health-center">
+          <div class="health-ring-wrap">
+            <svg viewBox="0 0 130 130" width="130" height="130">
+              <circle cx="65" cy="65" r="54" fill="none" stroke="var(--border)" stroke-width="10"/>
+              <circle cx="65" cy="65" r="54" fill="none" stroke="var(--accent)" stroke-width="10"
+                stroke-linecap="round"
+                stroke-dasharray="339.3"
+                stroke-dashoffset="81" id="healthRing"/>
+            </svg>
+            <div class="health-number">
+              <div class="health-score" id="healthScore">76</div>
+              <div class="health-label">/ 100</div>
+            </div>
+          </div>
+          <div class="health-desc" id="healthDesc">Empresa en buena salud financiera. Liquidez adecuada y rentabilidad positiva.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RATIOS + CASHFLOW -->
+    <div class="grid-2" style="animation-delay:0.3s">
+      <!-- RATIOS -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Indicadores Clave</div>
+            <div class="card-subtitle">Razones financieras principales</div>
+          </div>
+          <span class="badge badge-green" id="ratiosBadge">SALUDABLE</span>
+        </div>
+        <div class="ratio-list" id="ratioList"></div>
+      </div>
+
+      <!-- CASHFLOW TABLE -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Estado de Resultados</div>
+            <div class="card-subtitle">Resumen del período</div>
+          </div>
+        </div>
+        <table class="cf-table" id="incomeTable">
+        </table>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="card" style="margin-bottom:24px;animation-delay:0.4s">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Alertas & Recomendaciones CFO</div>
+          <div class="card-subtitle">Análisis inteligente basado en tus números</div>
+        </div>
+      </div>
+      <div class="alert-list" id="alertList"></div>
+    </div>
+
+    <!-- FOOTER CTA -->
+    <div class="footer-cta">
+      <div class="cta-text">
+        <h3>¿Quieres un análisis financiero profesional completo?</h3>
+        <p>Habla con un CFO experto. Primera sesión de diagnóstico <strong style="color:var(--accent)">gratuita</strong> · Sin compromiso.</p>
+      </div>
+      <button class="cta-btn" onclick="alert('¡Gracias por tu interés! Te contactaremos en menos de 24 horas.')">Agendar Sesión Gratuita →</button>
+    </div>
+
+  </div>
+</main>
+
+<script>
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+const fmt = (n, dec=0) => new Intl.NumberFormat('es-MX',{minimumFractionDigits:dec,maximumFractionDigits:dec}).format(n);
+const fmtK = n => n >= 1000000 ? `$${fmt(n/1000000,1)}M` : n >= 1000 ? `$${fmt(n/1000,0)}K` : `$${fmt(n)}`;
+
+function setPeriod(btn, p) {
+  document.querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ─── ANALYZE ─────────────────────────────────────────────────────────────────
+function analyze() {
+  const V  = +document.getElementById('inp_ventas').value  || 850000;
+  const CV = +document.getElementById('inp_costo').value   || 510000;
+  const GO = +document.getElementById('inp_gastos').value  || 170000;
+  const AT = +document.getElementById('inp_activo').value  || 1200000;
+  const PT = +document.getElementById('inp_pasivo').value  || 480000;
+  const AC = +document.getElementById('inp_actcorr').value || 320000;
+  const PC = +document.getElementById('inp_pascorr').value || 160000;
+  const empresa = document.getElementById('inp_empresa').value || 'Mi Empresa S.A.';
+
+  document.getElementById('companyName').textContent = empresa;
+
+  // Core calcs
+  const UB = V - CV;                    // Utilidad Bruta
+  const UO = UB - GO;                   // Utilidad Operativa (EBIT)
+  const UN = UO * 0.7;                  // Utilidad Neta (aprox impuestos 30%)
+  const PATR = AT - PT;                 // Patrimonio
+  const MB = UB / V * 100;             // Margen Bruto
+  const MO = UO / V * 100;             // Margen Operativo
+  const MN = UN / V * 100;             // Margen Neto
+  const ROE = UN / PATR * 100;         // ROE
+  const ROA = UN / AT * 100;           // ROA
+  const LIQ = AC / PC;                 // Liquidez Corriente
+  const END = PT / AT * 100;           // Endeudamiento
+
+  // ── KPIs
+  document.getElementById('kpi_ventas').innerHTML = `${fmtK(V)}<span></span>`;
+  document.getElementById('kpi_utilidad').innerHTML = `${fmtK(UN)}<span></span>`;
+  document.getElementById('kpi_margen').innerHTML = `${fmt(MN,1)}<span>%</span>`;
+  document.getElementById('kpi_roe').innerHTML = `${fmt(ROE,1)}<span>%</span>`;
+
+  const setDelta = (id, val, good) => {
+    const el = document.getElementById(id);
+    el.className = 'kpi-delta ' + (good ? 'up' : 'down');
+    el.textContent = (good ? '▲' : '▼') + ' ' + val;
+  };
+  setDelta('kpi_ventas_d', 'Ingresos del período', true);
+  setDelta('kpi_util_d', UN >= 0 ? 'Rentable' : 'Pérdida', UN >= 0);
+  setDelta('kpi_marg_d', MN >= 10 ? 'Margen saludable' : MN >= 0 ? 'Margen bajo' : 'Margen negativo', MN >= 10);
+  setDelta('kpi_roe_d', ROE >= 15 ? 'Por encima del sector' : 'Por debajo del sector', ROE >= 15);
+
+  // ── SCORE
+  let score = 50;
+  if (MN >= 10) score += 10; else if (MN >= 5) score += 5; else if (MN < 0) score -= 10;
+  if (ROE >= 15) score += 10; else if (ROE >= 8) score += 5;
+  if (LIQ >= 1.5) score += 10; else if (LIQ >= 1) score += 5; else score -= 10;
+  if (END <= 40) score += 10; else if (END <= 60) score += 5; else score -= 5;
+  if (ROA >= 8) score += 10; else if (ROA >= 4) score += 5;
+  score = Math.max(10, Math.min(100, score));
+
+  document.getElementById('healthScore').textContent = score;
+  const offset = 339.3 * (1 - score/100);
+  document.getElementById('healthRing').setAttribute('stroke-dashoffset', offset);
+  document.getElementById('healthRing').style.stroke = score >= 70 ? 'var(--accent)' : score >= 45 ? 'var(--yellow)' : 'var(--red)';
+
+  const desc = score >= 70 ? 'Empresa en buena salud financiera. Liquidez adecuada y rentabilidad positiva.'
+    : score >= 45 ? 'Finanzas estables pero con áreas de mejora. Revisar márgenes y endeudamiento.'
+    : 'Empresa con señales de alerta. Se recomienda revisión urgente con un CFO.';
+  document.getElementById('healthDesc').textContent = desc;
+
+  // ── RATIOS
+  const ratios = [
+    { name: 'Margen Bruto', val: `${fmt(MB,1)}%`, pct: Math.min(100, MB), color: MB >= 30 ? 'var(--green)' : MB >= 15 ? 'var(--yellow)' : 'var(--red)' },
+    { name: 'Margen Operativo', val: `${fmt(MO,1)}%`, pct: Math.min(100, MO), color: MO >= 15 ? 'var(--green)' : MO >= 5 ? 'var(--yellow)' : 'var(--red)' },
+    { name: 'Liquidez Corriente', val: `${fmt(LIQ,2)}x`, pct: Math.min(100, LIQ*33), color: LIQ >= 1.5 ? 'var(--green)' : LIQ >= 1 ? 'var(--yellow)' : 'var(--red)' },
+    { name: 'Endeudamiento', val: `${fmt(END,1)}%`, pct: END, color: END <= 40 ? 'var(--green)' : END <= 60 ? 'var(--yellow)' : 'var(--red)' },
+    { name: 'ROA (Retorno Activos)', val: `${fmt(ROA,1)}%`, pct: Math.min(100, ROA*5), color: ROA >= 8 ? 'var(--green)' : ROA >= 3 ? 'var(--yellow)' : 'var(--red)' },
+    { name: 'ROE (Retorno Patrimonio)', val: `${fmt(ROE,1)}%`, pct: Math.min(100, ROE*3), color: ROE >= 15 ? 'var(--green)' : ROE >= 8 ? 'var(--yellow)' : 'var(--red)' },
+  ];
+
+  document.getElementById('ratioList').innerHTML = ratios.map(r => `
+    <div class="ratio-item">
+      <div class="ratio-header">
+        <span class="ratio-name">${r.name}</span>
+        <span class="ratio-val">${r.val}</span>
+      </div>
+      <div class="ratio-bar-bg">
+        <div class="ratio-bar-fill" style="width:${Math.max(2,r.pct)}%;background:${r.color}"></div>
+      </div>
+    </div>
+  `).join('');
+
+  const allGood = ratios.filter(r => r.color === 'var(--green)').length;
+  const badge = document.getElementById('ratiosBadge');
+  if (allGood >= 4) { badge.className = 'badge badge-green'; badge.textContent = 'SALUDABLE'; }
+  else if (allGood >= 2) { badge.className = 'badge badge-yellow'; badge.textContent = 'MODERADO'; }
+  else { badge.className = 'badge badge-red'; badge.textContent = 'ATENCIÓN'; }
+
+  // ── INCOME STATEMENT
+  const rows = [
+    ['Ventas Netas', fmtK(V), '', true],
+    ['(-) Costo de Ventas', `(${fmtK(CV)})`, 'neg', false],
+    ['= Utilidad Bruta', fmtK(UB), UB >= 0 ? 'pos' : 'neg', true],
+    ['(-) Gastos Operativos', `(${fmtK(GO)})`, 'neg', false],
+    ['= EBIT (Utilidad Operativa)', fmtK(UO), UO >= 0 ? 'pos' : 'neg', true],
+    ['(-) Impuestos estimados (30%)', `(${fmtK(UO*0.3)})`, 'neg', false],
+    ['= Utilidad Neta', fmtK(UN), UN >= 0 ? 'pos' : 'neg', true],
+  ];
+
+  document.getElementById('incomeTable').innerHTML = `
+    <thead><tr>
+      <th style="text-align:left">Concepto</th>
+      <th>Importe</th>
+      <th>%</th>
+    </tr></thead>
+    <tbody>${rows.map(([label,val,cls,isTot]) => `
+      <tr${isTot?' class="total"':''}>
+        <td>${label}</td>
+        <td class="${cls==='pos'?'cf-row-pos':cls==='neg'?'cf-row-neg':''}">${val}</td>
+        <td style="color:var(--text3);font-size:12px">${V?fmt(parseFloat(val.replace(/[$KMk,()/]/g,''))*1000/V*100,1)+'%':'-'}</td>
+      </tr>
+    `).join('')}</tbody>
+  `;
+
+  // ── BAR CHART
+  const months = ['Ene','Feb','Mar','Abr','May','Jun'];
+  const seed = [0.72, 0.85, 0.78, 0.92, 0.88, 1.0];
+  const seedE = [0.68, 0.79, 0.75, 0.84, 0.82, 0.94];
+  const max = V;
+
+  document.getElementById('barChart').innerHTML = months.map((m,i) => {
+    const ing = V * seed[i];
+    const eg = (CV+GO) * seedE[i];
+    const hI = Math.round((ing/max) * 120);
+    const hE = Math.round((eg/max) * 120);
+    return `
+      <div class="bar-group">
+        <div class="bar-wrap">
+          <div class="bar ing" style="height:${hI}px" title="Ingresos: ${fmtK(ing)}"></div>
+          <div class="bar eg" style="height:${hE}px" title="Egresos: ${fmtK(eg)}"></div>
+        </div>
+        <span class="bar-label">${m}</span>
+      </div>
+    `;
+  }).join('');
+
+  // ── ALERTS
+  const alerts = [];
+
+  if (LIQ < 1) alerts.push({ type: 'danger', icon: '🚨', title: 'Liquidez crítica', desc: `Tu razón de liquidez es ${fmt(LIQ,2)}x. Necesitas más activos corrientes o reducir pasivos a corto plazo urgentemente.` });
+  else if (LIQ < 1.5) alerts.push({ type: 'warn', icon: '⚠️', title: 'Liquidez ajustada', desc: `Liquidez en ${fmt(LIQ,2)}x. Lo ideal es ≥ 1.5x. Considera ampliar tu línea de crédito o acelerar cobros.` });
+  else alerts.push({ type: 'ok', icon: '✅', title: 'Liquidez adecuada', desc: `Tu empresa tiene ${fmt(LIQ,2)}x de cobertura en pasivos corrientes. Posición sólida.` });
+
+  if (END > 60) alerts.push({ type: 'danger', icon: '📉', title: 'Alto endeudamiento', desc: `El ${fmt(END,1)}% de tus activos están financiados con deuda. Evalúa reestructuración o capitalización.` });
+  else if (END > 40) alerts.push({ type: 'warn', icon: '⚠️', title: 'Endeudamiento moderado', desc: `${fmt(END,1)}% de endeudamiento. Monitorea la carga financiera y no incrementes deuda sin antes mejorar el flujo.` });
+  else alerts.push({ type: 'ok', icon: '✅', title: 'Endeudamiento controlado', desc: `Con ${fmt(END,1)}% de deuda sobre activos, tienes capacidad de apalancamiento para crecer si se requiere.` });
+
+  if (MN < 5) alerts.push({ type: 'danger', icon: '💸', title: 'Margen neto muy bajo', desc: `Con un margen neto de ${fmt(MN,1)}%, cualquier variación en costos puede llevar a pérdidas. Revisa estructura de precios.` });
+  else if (MN < 10) alerts.push({ type: 'warn', icon: '⚠️', title: 'Margen neto ajustado', desc: `Margen neto de ${fmt(MN,1)}%. Para un sector comercial PYME, lo ideal es ≥ 10%. Analiza reducción de costos.` });
+  else alerts.push({ type: 'ok', icon: '💚', title: 'Rentabilidad sólida', desc: `Margen neto de ${fmt(MN,1)}%. Tu empresa genera valor real. Considera reinvertir utilidades para acelerar crecimiento.` });
+
+  if (ROE < 10) alerts.push({ type: 'warn', icon: '📊', title: 'ROE por mejorar', desc: `${fmt(ROE,1)}% de retorno sobre patrimonio. Los accionistas podrían obtener mejor rendimiento. Optimiza el uso del capital.` });
+  else alerts.push({ type: 'ok', icon: '🏆', title: `ROE atractivo: ${fmt(ROE,1)}%`, desc: `Excelente retorno sobre el patrimonio. Tus socios están viendo buenos rendimientos sobre su inversión.` });
+
+  document.getElementById('alertList').innerHTML = alerts.map(a => `
+    <div class="alert-item ${a.type}">
+      <span class="alert-icon">${a.icon}</span>
+      <div>
+        <div class="alert-title">${a.title}</div>
+        <div class="alert-desc">${a.desc}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Run on load
+analyze();
+</script>
+</body>
+</html>
